@@ -95,7 +95,7 @@
         <span>2. Main Channel</span>
         <span class="badge" id="status2">Locked</span>
       </div>
-      <div class="hint">Unlocks automatically after completing Step 1.</div>
+      <div class="hint">Unlocks after completing Step 1. Refreshing resets this gate.</div>
       <a class="btn btn-locked" id="btnStep2" href="https://t.me/KazeMainChannel" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
         🔒 Locked Main Channel
       </a>
@@ -108,7 +108,7 @@
     const FIRST_CHANNEL_PASTEHUB = "https://pastehub-jnd7.onrender.com/raw/ricrAQB2";
     const FALLBACK_FIRST_CHANNEL = "https://t.me/+QfzuH6RSQW8xZDg1";
     const MAIN_CHANNEL_URL       = "https://t.me/KazeMainChannel";
-    const STORAGE_KEY            = "kaze_joined_channel_1_v1";
+    const LEGACY_STORAGE_KEY     = "kaze_joined_channel_1_v1";
     const LEFT_AT_KEY            = "kaze_left_step1_at_v1";
     const MIN_AWAY_MS            = 1200;
 
@@ -122,6 +122,11 @@
     let firstChannelUrl = FALLBACK_FIRST_CHANNEL;
     let leftAt          = 0;
     let linkLoaded      = false;
+    let unlockedSession = false;
+
+    // Clear any stale persistent state on load so every refresh starts locked
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.removeItem(LEFT_AT_KEY);
 
     btn1.href = firstChannelUrl;
     btn2.href = MAIN_CHANNEL_URL;
@@ -136,9 +141,7 @@
     }
 
     function render() {
-      const unlocked = localStorage.getItem(STORAGE_KEY) === "1";
-
-      if (unlocked) {
+      if (unlockedSession) {
         st1.textContent = "Done";
         btn1.className = "btn btn-ok";
         btn1.textContent = "✅ Joined First Channel";
@@ -201,7 +204,7 @@
       leftAt = 0;
 
       if (elapsed >= MIN_AWAY_MS) {
-        localStorage.setItem(STORAGE_KEY, "1");
+        unlockedSession = true;
         note1.textContent = "";
         render();
       } else {
@@ -220,7 +223,8 @@
     window.addEventListener("focus", checkUnlockOnReturn);
 
     resetBtn.addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
+      unlockedSession = false;
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
       localStorage.removeItem(LEFT_AT_KEY);
       leftAt = 0;
       note1.textContent = "";
