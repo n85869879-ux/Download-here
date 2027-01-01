@@ -76,15 +76,15 @@
 <body>
   <main class="box">
     <h1>🔒 Unlock Main Channel</h1>
-    <p>Sumali muna sa <strong>First Channel</strong> bago lumabas ang access sa <strong>Main Channel</strong>.</p>
+    <p>Join the <strong>First Channel</strong> first to unlock access to the <strong>Main Channel</strong>.</p>
 
     <section class="step">
       <div class="step-title">
         <span>1. First Channel</span>
         <span class="badge" id="status1">Loading</span>
       </div>
-      <div class="hint">I-tap ang button, mag-Join sa Telegram, tapos bumalik dito.</div>
-      <a class="btn btn-primary" id="btnStep1" href="https://t.me/YOUR_FIRST_CHANNEL" target="_blank" rel="noopener noreferrer">
+      <div class="hint">Tap the button, join on Telegram, then come back here.</div>
+      <a class="btn btn-primary" id="btnStep1" href="https://t.me/+QfzuH6RSQW8xZDg1" target="_blank" rel="noopener noreferrer">
         Loading Channel Link...
       </a>
       <div class="note" id="note1"></div>
@@ -95,8 +95,8 @@
         <span>2. Main Channel</span>
         <span class="badge" id="status2">Locked</span>
       </div>
-      <div class="hint">Mag-a-unlock ito kapag nakumpleto ang Step 1.</div>
-      <a class="btn btn-locked" id="btnStep2" href="https://t.me/YOUR_MAIN_CHANNEL" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
+      <div class="hint">Unlocks automatically after completing Step 1.</div>
+      <a class="btn btn-locked" id="btnStep2" href="https://t.me/KazeMainChannel" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
         🔒 Locked Main Channel
       </a>
     </section>
@@ -109,7 +109,8 @@
     const FALLBACK_FIRST_CHANNEL = "https://t.me/+QfzuH6RSQW8xZDg1";
     const MAIN_CHANNEL_URL       = "https://t.me/KazeMainChannel";
     const STORAGE_KEY            = "kaze_joined_channel_1_v1";
-    const MIN_AWAY_MS            = 2500;
+    const LEFT_AT_KEY            = "kaze_left_step1_at_v1";
+    const MIN_AWAY_MS            = 1200;
 
     const btn1     = document.getElementById("btnStep1");
     const btn2     = document.getElementById("btnStep2");
@@ -190,28 +191,37 @@
       }
     }
 
-    btn1.addEventListener("click", () => {
-      leftAt = Date.now();
-      note1.textContent = "Pagkatapos mag-Join sa Telegram, bumalik dito para mag-unlock.";
-    });
+    function checkUnlockOnReturn() {
+      if (document.visibilityState !== "visible") return;
+      const savedLeftAt = Number(localStorage.getItem(LEFT_AT_KEY) || leftAt || 0);
+      if (!savedLeftAt) return;
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && leftAt > 0) {
-        const elapsed = Date.now() - leftAt;
-        leftAt = 0;
+      const elapsed = Date.now() - savedLeftAt;
+      localStorage.removeItem(LEFT_AT_KEY);
+      leftAt = 0;
 
-        if (elapsed >= MIN_AWAY_MS) {
-          localStorage.setItem(STORAGE_KEY, "1");
-          note1.textContent = "";
-          render();
-        } else {
-          note1.textContent = "Bumalik ka agad—siguraduhing nag-Join ka muna sa First Channel.";
-        }
+      if (elapsed >= MIN_AWAY_MS) {
+        localStorage.setItem(STORAGE_KEY, "1");
+        note1.textContent = "";
+        render();
+      } else {
+        note1.textContent = "You came back too fast—make sure you joined the First Channel first.";
       }
+    }
+
+    btn1.addEventListener("click", () => {
+      const now = Date.now();
+      leftAt = now;
+      localStorage.setItem(LEFT_AT_KEY, String(now));
+      note1.textContent = "After joining on Telegram, come back here to unlock.";
     });
+
+    document.addEventListener("visibilitychange", checkUnlockOnReturn);
+    window.addEventListener("focus", checkUnlockOnReturn);
 
     resetBtn.addEventListener("click", () => {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEFT_AT_KEY);
       leftAt = 0;
       note1.textContent = "";
       render();
