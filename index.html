@@ -43,8 +43,36 @@
       margin-bottom: 14px;
       background: rgba(255,255,255,.02);
     }
-    .step-title { font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: .78rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
+    .step-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: .78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      white-space: nowrap;
+    }
+    .badge-ads {
+      font-size: .7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(245,158,11,.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245,158,11,.35);
+      white-space: nowrap;
+    }
     .btn {
       display: block;
       width: 100%;
@@ -61,6 +89,12 @@
     .btn-ok { background: var(--ok); color: #052010; }
     .btn-locked { background: var(--lock); color: #cbd5e1; pointer-events: none; opacity: .7; }
     .hint { color: var(--muted); font-size: .86rem; }
+    .subnote {
+      margin-top: 6px;
+      font-size: .78rem;
+      color: #7f8fa8;
+      line-height: 1.35;
+    }
     .note { margin-top: 10px; font-size: .82rem; color: var(--warn); min-height: 1.1em; }
     .reset {
       margin-top: 8px;
@@ -71,6 +105,13 @@
       cursor: pointer;
       font-size: .85rem;
     }
+    .footer-note {
+      text-align: center;
+      margin-top: 10px;
+      font-size: .76rem;
+      color: #7f8fa8;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -80,10 +121,14 @@
 
     <section class="step">
       <div class="step-title">
-        <span>1. First Channel</span>
+        <span class="title-group">
+          <span>1. First Channel</span>
+          <span class="badge-ads">ADS / SPONSOR</span>
+        </span>
         <span class="badge" id="status1">Loading</span>
       </div>
       <div class="hint">Tap the button, join on Telegram, then come back here.</div>
+      <div class="subnote">Ads/sponsor channel only — not connected to the injector, keys, or registration.</div>
       <a class="btn btn-primary" id="btnStep1" href="https://t.me/+QfzuH6RSQW8xZDg1" target="_blank" rel="noopener noreferrer">
         Loading Channel Link...
       </a>
@@ -95,13 +140,16 @@
         <span>2. Main Channel</span>
         <span class="badge" id="status2">Locked</span>
       </div>
-      <div class="hint">Unlocks after completing Step 1. Refreshing resets this gate.</div>
+      <div class="hint">Unlocks after completing Step 1. Refreshing or going back resets this gate.</div>
       <a class="btn btn-locked" id="btnStep2" href="https://t.me/KazeMainChannel" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
         🔒 Locked Main Channel
       </a>
     </section>
 
     <button class="reset" id="resetBtn" type="button">Reset progress</button>
+    <div class="footer-note">
+      Note: Step 1 is strictly for ads/sponsors and has no connection to the injector, keys, or account system.
+    </div>
   </main>
 
   <script>
@@ -124,11 +172,6 @@
     let linkLoaded      = false;
     let unlockedSession = false;
 
-    // Clear any stale persistent state on load so every refresh starts locked
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
-    localStorage.removeItem(LEFT_AT_KEY);
-
-    btn1.href = firstChannelUrl;
     btn2.href = MAIN_CHANNEL_URL;
 
     function isSafeUrl(url) {
@@ -140,7 +183,17 @@
       }
     }
 
+    function resetGateState(clearNote = true) {
+      unlockedSession = false;
+      leftAt = 0;
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      localStorage.removeItem(LEFT_AT_KEY);
+      if (clearNote) note1.textContent = "";
+    }
+
     function render() {
+      btn1.href = firstChannelUrl;
+
       if (unlockedSession) {
         st1.textContent = "Done";
         btn1.className = "btn btn-ok";
@@ -180,13 +233,15 @@
         if (match && isSafeUrl(match[0])) {
           firstChannelUrl = match[0];
           btn1.href = firstChannelUrl;
-          note1.textContent = "";
-        } else {
+          if (!unlockedSession) note1.textContent = "";
+        } else if (!unlockedSession) {
           note1.textContent = "Using fallback channel link.";
         }
       } catch (err) {
         console.warn("Pastehub fetch failed, using fallback:", err);
-        note1.textContent = "Pastehub unavailable; using fallback link.";
+        if (!unlockedSession) {
+          note1.textContent = "Pastehub unavailable; using fallback link.";
+        }
       } finally {
         clearTimeout(timeout);
         linkLoaded = true;
@@ -222,15 +277,21 @@
     document.addEventListener("visibilitychange", checkUnlockOnReturn);
     window.addEventListener("focus", checkUnlockOnReturn);
 
+    // Reset on normal load and mobile Back-Forward Cache (bfcache) restores
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        resetGateState(true);
+        render();
+        loadFirstChannelLink();
+      }
+    });
+
     resetBtn.addEventListener("click", () => {
-      unlockedSession = false;
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-      localStorage.removeItem(LEFT_AT_KEY);
-      leftAt = 0;
-      note1.textContent = "";
+      resetGateState(true);
       render();
     });
 
+    resetGateState(true);
     render();
     loadFirstChannelLink();
   </script>
