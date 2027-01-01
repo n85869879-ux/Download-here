@@ -88,30 +88,7 @@
     .btn-primary { background: var(--accent); color: #06131d; }
     .btn-ok { background: var(--ok); color: #052010; }
     .btn-locked { background: var(--lock); color: #cbd5e1; pointer-events: none; opacity: .7; }
-    .hint { color: var(--muted); font-size: .86rem; }
-    .subnote {
-      margin-top: 6px;
-      font-size: .78rem;
-      color: #7f8fa8;
-      line-height: 1.35;
-    }
     .note { margin-top: 10px; font-size: .82rem; color: var(--warn); min-height: 1.1em; }
-    .reset {
-      margin-top: 8px;
-      background: transparent;
-      color: var(--muted);
-      border: 0;
-      width: 100%;
-      cursor: pointer;
-      font-size: .85rem;
-    }
-    .footer-note {
-      text-align: center;
-      margin-top: 10px;
-      font-size: .76rem;
-      color: #7f8fa8;
-      line-height: 1.4;
-    }
   </style>
 </head>
 <body>
@@ -127,8 +104,6 @@
         </span>
         <span class="badge" id="status1">Loading</span>
       </div>
-      <div class="hint">Tap the button, join on Telegram, then come back here.</div>
-      <div class="subnote">Ads/sponsor channel only — not connected to the injector, keys, or registration.</div>
       <a class="btn btn-primary" id="btnStep1" href="https://t.me/+QfzuH6RSQW8xZDg1" target="_blank" rel="noopener noreferrer">
         Loading Channel Link...
       </a>
@@ -140,16 +115,10 @@
         <span>2. Main Channel</span>
         <span class="badge" id="status2">Locked</span>
       </div>
-      <div class="hint">Unlocks after completing Step 1. Refreshing or going back resets this gate.</div>
       <a class="btn btn-locked" id="btnStep2" href="https://t.me/KazeMainChannel" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
         🔒 Locked Main Channel
       </a>
     </section>
-
-    <button class="reset" id="resetBtn" type="button">Reset progress</button>
-    <div class="footer-note">
-      Note: Step 1 is strictly for ads/sponsors and has no connection to the injector, keys, or account system.
-    </div>
   </main>
 
   <script>
@@ -160,12 +129,11 @@
     const LEFT_AT_KEY            = "kaze_left_step1_at_v1";
     const MIN_AWAY_MS            = 1200;
 
-    const btn1     = document.getElementById("btnStep1");
-    const btn2     = document.getElementById("btnStep2");
-    const st1      = document.getElementById("status1");
-    const st2      = document.getElementById("status2");
-    const note1    = document.getElementById("note1");
-    const resetBtn = document.getElementById("resetBtn");
+    const btn1  = document.getElementById("btnStep1");
+    const btn2  = document.getElementById("btnStep2");
+    const st1   = document.getElementById("status1");
+    const st2   = document.getElementById("status2");
+    const note1 = document.getElementById("note1");
 
     let firstChannelUrl = FALLBACK_FIRST_CHANNEL;
     let leftAt          = 0;
@@ -277,18 +245,12 @@
     document.addEventListener("visibilitychange", checkUnlockOnReturn);
     window.addEventListener("focus", checkUnlockOnReturn);
 
-    // Reset on normal load and mobile Back-Forward Cache (bfcache) restores
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
         resetGateState(true);
         render();
         loadFirstChannelLink();
       }
-    });
-
-    resetBtn.addEventListener("click", () => {
-      resetGateState(true);
-      render();
     });
 
     resetGateState(true);
