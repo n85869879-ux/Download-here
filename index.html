@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaze Channel Gate</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --text: #eef2ff;
+      --muted: #9aa7bd;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --lock: #475569;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #182235, var(--bg));
+      color: var(--text);
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+    .step {
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: rgba(255,255,255,.02);
+    }
+    .step-title { font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: .78rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-top: 10px;
+      border: 0;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #06131d; }
+    .btn-ok { background: var(--ok); color: #052010; }
+    .btn-locked { background: var(--lock); color: #cbd5e1; pointer-events: none; opacity: .7; }
+    .hint { color: var(--muted); font-size: .86rem; }
+    .note { margin-top: 10px; font-size: .82rem; color: var(--warn); min-height: 1.1em; }
+    .reset {
+      margin-top: 8px;
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      width: 100%;
+      cursor: pointer;
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <h1>🔒 Unlock Main Channel</h1>
+    <p>Sumali muna sa <strong>First Channel</strong> bago lumabas ang access sa <strong>Main Channel</strong>.</p>
+
+    <section class="step">
+      <div class="step-title">
+        <span>1. First Channel</span>
+        <span class="badge" id="status1">Loading</span>
+      </div>
+      <div class="hint">I-tap ang button, mag-Join sa Telegram, tapos bumalik dito.</div>
+      <a class="btn btn-primary" id="btnStep1" href="https://t.me/YOUR_FIRST_CHANNEL" target="_blank" rel="noopener noreferrer">
+        Loading Channel Link...
+      </a>
+      <div class="note" id="note1"></div>
+    </section>
+
+    <section class="step">
+      <div class="step-title">
+        <span>2. Main Channel</span>
+        <span class="badge" id="status2">Locked</span>
+      </div>
+      <div class="hint">Mag-a-unlock ito kapag nakumpleto ang Step 1.</div>
+      <a class="btn btn-locked" id="btnStep2" href="https://t.me/YOUR_MAIN_CHANNEL" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">
+        🔒 Locked Main Channel
+      </a>
+    </section>
+
+    <button class="reset" id="resetBtn" type="button">Reset progress</button>
+  </main>
+
+  <script>
+    const FIRST_CHANNEL_PASTEHUB = "https://pastehub-jnd7.onrender.com/raw/ricrAQB2";
+    const FALLBACK_FIRST_CHANNEL = "https://t.me/YOUR_FIRST_CHANNEL";
+    const MAIN_CHANNEL_URL       = "https://t.me/YOUR_MAIN_CHANNEL";
+    const STORAGE_KEY            = "kaze_joined_channel_1_v1";
+    const MIN_AWAY_MS            = 2500;
+
+    const btn1     = document.getElementById("btnStep1");
+    const btn2     = document.getElementById("btnStep2");
+    const st1      = document.getElementById("status1");
+    const st2      = document.getElementById("status2");
+    const note1    = document.getElementById("note1");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let firstChannelUrl = FALLBACK_FIRST_CHANNEL;
+    let leftAt          = 0;
+    let linkLoaded      = false;
+
+    btn1.href = firstChannelUrl;
+    btn2.href = MAIN_CHANNEL_URL;
+
+    function isSafeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function render() {
+      const unlocked = localStorage.getItem(STORAGE_KEY) === "1";
+
+      if (unlocked) {
+        st1.textContent = "Done";
+        btn1.className = "btn btn-ok";
+        btn1.textContent = "✅ Joined First Channel";
+
+        st2.textContent = "Unlocked";
+        btn2.className = "btn btn-ok";
+        btn2.textContent = "🚀 Enter Main Channel";
+        btn2.removeAttribute("aria-disabled");
+        btn2.removeAttribute("tabindex");
+      } else {
+        st1.textContent = linkLoaded ? "Pending" : "Loading";
+        btn1.className = "btn btn-primary";
+        btn1.textContent = linkLoaded ? "Join First Channel" : "Loading Channel Link...";
+
+        st2.textContent = "Locked";
+        btn2.className = "btn btn-locked";
+        btn2.textContent = "🔒 Locked Main Channel";
+        btn2.setAttribute("aria-disabled", "true");
+        btn2.setAttribute("tabindex", "-1");
+      }
+    }
+
+    async function loadFirstChannelLink() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 7000);
+
+      try {
+        const res = await fetch(FIRST_CHANNEL_PASTEHUB, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const rawText = (await res.text()).trim();
+        const match = rawText.match(/https?:\/\/\S+/);
+        if (match && isSafeUrl(match[0])) {
+          firstChannelUrl = match[0];
+          btn1.href = firstChannelUrl;
+          note1.textContent = "";
+        } else {
+          note1.textContent = "Using fallback channel link.";
+        }
+      } catch (err) {
+        console.warn("Pastehub fetch failed, using fallback:", err);
+        note1.textContent = "Pastehub unavailable; using fallback link.";
+      } finally {
+        clearTimeout(timeout);
+        linkLoaded = true;
+        render();
+      }
+    }
+
+    btn1.addEventListener("click", () => {
+      leftAt = Date.now();
+      note1.textContent = "Pagkatapos mag-Join sa Telegram, bumalik dito para mag-unlock.";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && leftAt > 0) {
+        const elapsed = Date.now() - leftAt;
+        leftAt = 0;
+
+        if (elapsed >= MIN_AWAY_MS) {
+          localStorage.setItem(STORAGE_KEY, "1");
+          note1.textContent = "";
+          render();
+        } else {
+          note1.textContent = "Bumalik ka agad—siguraduhing nag-Join ka muna sa First Channel.";
+        }
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      leftAt = 0;
+      note1.textContent = "";
+      render();
+    });
+
+    render();
+    loadFirstChannelLink();
+  </script>
+</body>
+</html>
